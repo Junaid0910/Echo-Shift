@@ -1,0 +1,1161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>ECHO SHIFT</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:#060610;overflow:hidden;font-family:'Nunito',sans-serif;touch-action:none;user-select:none;}
+canvas{display:block;}
+
+/* ── SCREENS ── */
+.screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:100;transition:opacity .4s;}
+.screen.hidden{opacity:0;pointer-events:none;}
+#titleScreen{background:radial-gradient(ellipse at 50% 40%,#0e0820 0%,#060610 70%);}
+#titleScreen h1{font-family:'Orbitron',monospace;font-size:clamp(38px,9vw,86px);font-weight:900;line-height:1;text-align:center;margin-bottom:4px;}
+.ec{color:#00ffc8;text-shadow:0 0 50px rgba(0,255,200,.7),0 0 100px rgba(0,255,200,.3);}
+.sc{color:#a06bff;text-shadow:0 0 50px rgba(160,107,255,.7),0 0 100px rgba(160,107,255,.3);}
+#titleScreen .tagline{color:rgba(255,255,255,.45);font-size:16px;margin:14px 0 10px;text-align:center;line-height:1.6;}
+.title-stats{display:flex;gap:20px;margin:10px 0 30px;flex-wrap:wrap;justify-content:center;}
+.ts{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:8px;padding:8px 18px;font-family:'Orbitron',monospace;font-size:11px;color:rgba(255,255,255,.5);}
+.ts span{color:#fff;display:block;font-size:16px;font-weight:900;margin-top:2px;}
+
+.btn{background:transparent;border:2px solid #00ffc8;color:#00ffc8;font-family:'Orbitron',monospace;font-size:13px;font-weight:700;letter-spacing:3px;padding:13px 36px;border-radius:4px;cursor:pointer;pointer-events:all;transition:all .2s;}
+.btn:hover{background:#00ffc8;color:#060610;box-shadow:0 0 30px rgba(0,255,200,.4);}
+.btn.pu{border-color:#a06bff;color:#a06bff;}
+.btn.pu:hover{background:#a06bff;color:#060610;box-shadow:0 0 30px rgba(160,107,255,.4);}
+.btn.red{border-color:#ff5050;color:#ff5050;}
+.btn.red:hover{background:#ff5050;color:#060610;}
+
+/* ── LEVEL SELECT ── */
+#levelScreen{background:rgba(6,6,16,.98);overflow-y:auto;}
+#levelScreen h2{font-family:'Orbitron',monospace;font-size:24px;color:#fff;margin-bottom:6px;text-align:center;}
+#levelScreen .sub{color:rgba(255,255,255,.35);font-size:12px;margin-bottom:22px;text-align:center;}
+.level-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;max-width:600px;width:94%;margin-bottom:16px;}
+@media(max-width:520px){.level-grid{grid-template-columns:repeat(2,1fr);}}
+.lvl-btn{background:#0e0e22;border:2px solid rgba(255,255,255,.08);border-radius:10px;padding:14px 10px;cursor:pointer;pointer-events:all;transition:all .22s;text-align:center;position:relative;}
+.lvl-btn:hover{transform:translateY(-5px);box-shadow:0 8px 24px rgba(0,0,0,.5);}
+.lvl-btn.locked{opacity:.35;cursor:not-allowed;}
+.lvl-btn.locked:hover{transform:none;}
+.lvl-num{font-family:'Orbitron',monospace;font-size:18px;font-weight:900;margin-bottom:4px;}
+.lvl-name{font-size:10px;font-weight:700;color:#fff;margin-bottom:2px;}
+.lvl-tag{font-size:9px;opacity:.5;}
+.lvl-clear{position:absolute;top:5px;right:7px;font-size:11px;}
+.diff-easy{border-color:rgba(0,255,200,.3);} .diff-easy .lvl-num{color:#00ffc8;}
+.diff-med{border-color:rgba(255,210,0,.3);}  .diff-med  .lvl-num{color:#ffd200;}
+.diff-hard{border-color:rgba(255,120,0,.3);} .diff-hard .lvl-num{color:#ff7820;}
+.diff-brutal{border-color:rgba(255,60,60,.3);} .diff-brutal .lvl-num{color:#ff5050;}
+.diff-insane{border-color:rgba(200,0,255,.35);} .diff-insane .lvl-num{color:#cc00ff;}
+
+/* ── WIN SCREEN ── */
+#winScreen{background:rgba(6,6,16,.98);}
+#winScreen h2{font-family:'Orbitron',monospace;font-size:32px;color:#00ffc8;text-shadow:0 0 30px rgba(0,255,200,.5);margin-bottom:8px;}
+#winScreen .win-stats{display:flex;gap:16px;margin:12px 0 26px;flex-wrap:wrap;justify-content:center;}
+.ws{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:8px;padding:10px 20px;text-align:center;font-family:'Orbitron',monospace;}
+.ws .wsl{font-size:9px;letter-spacing:2px;color:rgba(255,255,255,.4);margin-bottom:4px;}
+.ws .wsv{font-size:20px;font-weight:900;color:#fff;}
+#winMsg{color:rgba(255,255,255,.6);font-size:15px;margin-bottom:24px;text-align:center;max-width:360px;line-height:1.6;}
+.btn-row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;pointer-events:all;}
+
+/* ── ROAST POPUP ── */
+#roastBox{
+  position:fixed;top:48%;left:50%;transform:translate(-50%,-50%);
+  min-width:280px;max-width:420px;width:90%;
+  background:rgba(8,5,18,.96);
+  border-radius:16px;padding:28px 32px;text-align:center;
+  z-index:300;pointer-events:none;
+  opacity:0;transition:opacity .3s;
+  backdrop-filter:blur(10px);
+}
+#roastBox.show{opacity:1;}
+#roastBox .rb-icon{font-size:36px;margin-bottom:10px;display:block;}
+#roastBox .rb-badge{font-family:'Orbitron',monospace;font-size:9px;letter-spacing:4px;margin-bottom:10px;opacity:.55;}
+#roastBox .rb-title{font-family:'Orbitron',monospace;font-size:20px;font-weight:900;margin-bottom:8px;line-height:1.2;}
+#roastBox .rb-sub{font-size:15px;color:rgba(255,255,255,.65);line-height:1.6;margin-bottom:12px;}
+#roastBox .rb-timer{width:100%;height:3px;background:rgba(255,255,255,.1);border-radius:2px;overflow:hidden;margin-top:4px;}
+#roastBox .rb-timer-fill{height:100%;border-radius:2px;transition:width linear;}
+#roastBox.type-fall{border:2px solid rgba(80,160,255,.5);} #roastBox.type-fall .rb-title{color:#5ab4ff;}
+#roastBox.type-spike{border:2px solid rgba(255,60,60,.6);} #roastBox.type-spike .rb-title{color:#ff5050;}
+#roastBox.type-enemy{border:2px solid rgba(255,120,0,.5);} #roastBox.type-enemy .rb-title{color:#ff8030;}
+#roastBox.type-laser{border:2px solid rgba(255,40,200,.5);} #roastBox.type-laser .rb-title{color:#ff28c8;}
+#roastBox.type-crush{border:2px solid rgba(180,100,255,.5);} #roastBox.type-crush .rb-title{color:#c064ff;}
+#roastBox.type-milestone{border:2px solid rgba(255,210,0,.5);} #roastBox.type-milestone .rb-title{color:#ffd200;}
+#roastBox.type-streak{border:2px solid rgba(0,255,200,.5);} #roastBox.type-streak .rb-title{color:#00ffc8;}
+
+/* ── HUD ── */
+#hud{position:fixed;top:10px;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;padding:0 12px;z-index:50;pointer-events:none;gap:6px;}
+.hbox{background:rgba(0,0,0,.65);border:1px solid rgba(255,255,255,.09);border-radius:8px;padding:6px 12px;font-family:'Orbitron',monospace;font-size:10px;}
+.hw{color:#00ffc8;font-size:11px;} .hw.shd{color:#a06bff;}
+#flipBar{width:72px;height:4px;background:rgba(255,255,255,.1);border-radius:2px;margin-top:4px;}
+#flipFill{height:100%;background:#00ffc8;border-radius:2px;}
+.hl{color:rgba(255,255,255,.6);font-size:10px;text-align:center;}
+.hd{color:#ff5050;font-size:11px;}
+#streakHud{color:#ffd200;font-size:10px;min-width:60px;text-align:center;}
+#timerHud{color:#ff8030;font-size:11px;text-align:center;min-width:54px;}
+
+/* ── MOBILE CTRL ── */
+#mCtrl{position:fixed;bottom:12px;left:0;right:0;display:flex;justify-content:space-between;padding:0 12px;pointer-events:none;z-index:60;}
+.cg{display:flex;gap:7px;}
+.cb{width:54px;height:54px;border-radius:50%;background:rgba(255,255,255,.07);border:2px solid rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center;font-size:18px;pointer-events:all;-webkit-user-select:none;user-select:none;}
+.cb:active{background:rgba(255,255,255,.22);}
+.cf{width:62px;height:62px;border-color:rgba(160,107,255,.5);color:#a06bff;font-size:11px;font-family:'Orbitron',monospace;font-weight:900;letter-spacing:1px;}
+
+#stars{position:fixed;inset:0;pointer-events:none;z-index:0;}
+</style>
+</head>
+<body>
+<canvas id="stars"></canvas>
+<canvas id="gameCanvas"></canvas>
+
+<!-- HUD -->
+<div id="hud">
+  <div class="hbox">
+    <div id="wLabel" class="hw">☀ BRIGHT</div>
+    <div id="flipBar"><div id="flipFill" style="width:100%"></div></div>
+  </div>
+  <div class="hbox hl" id="lvlLabel">LVL 1</div>
+  <div class="hbox" id="timerHud" style="display:none">⏱ --</div>
+  <div class="hbox" id="streakHud">🔥 0</div>
+  <div class="hbox hd" id="dLabel">💀 0</div>
+</div>
+
+<!-- MOBILE CONTROLS -->
+<div id="mCtrl">
+  <div class="cg"><div class="cb" id="bL">◀</div><div class="cb" id="bR">▶</div></div>
+  <div class="cg"><div class="cb cf" id="bF">FLIP</div><div class="cb" id="bJ">▲</div></div>
+</div>
+
+<!-- TITLE -->
+<div class="screen" id="titleScreen">
+  <h1><span class="ec">ECHO</span><br><span class="sc">SHIFT</span></h1>
+  <p class="tagline">Your ghost self does the puzzles.<br>You just try not to embarrass yourself.</p>
+  <div class="title-stats">
+    <div class="ts">TOTAL DEATHS<span id="statDeaths">0</span></div>
+    <div class="ts">LEVELS CLEARED<span id="statCleared">0</span></div>
+    <div class="ts">BEST STREAK<span id="statStreak">0</span></div>
+  </div>
+  <button class="btn" onclick="showLevelSelect()">▶ PLAY</button>
+</div>
+
+<!-- LEVEL SELECT -->
+<div class="screen hidden" id="levelScreen">
+  <h2>CHOOSE YOUR SUFFERING</h2>
+  <p class="sub">Deaths are permanent. Your shame lives forever.</p>
+  <div class="level-grid" id="lvlGrid"></div>
+  <button class="btn pu" onclick="showTitle()">← BACK</button>
+</div>
+
+<!-- WIN -->
+<div class="screen hidden" id="winScreen">
+  <h2 id="winTitle">✅ LEVEL CLEAR!</h2>
+  <div class="win-stats">
+    <div class="ws"><div class="wsl">DEATHS THIS RUN</div><div class="wsv" id="wsDeaths">0</div></div>
+    <div class="ws"><div class="wsl">SURVIVAL STREAK</div><div class="wsv" id="wsStreak">0</div></div>
+    <div class="ws"><div class="wsl">TOTAL DEATHS</div><div class="wsv" id="wsTotal">0</div></div>
+  </div>
+  <p id="winMsg"></p>
+  <div class="btn-row">
+    <button class="btn" id="btnNext" onclick="nextLevel()">NEXT LEVEL ▶</button>
+    <button class="btn pu" onclick="showLevelSelect()">ALL LEVELS</button>
+    <button class="btn red" onclick="startLevel(curLvl)">RETRY</button>
+  </div>
+</div>
+
+<!-- ROAST BOX -->
+<div id="roastBox">
+  <span class="rb-icon" id="rIcon">💀</span>
+  <div class="rb-badge" id="rBadge">DEATH</div>
+  <div class="rb-title" id="rTitle">OOPS</div>
+  <div class="rb-sub"   id="rSub">Try again.</div>
+  <div class="rb-timer"><div class="rb-timer-fill" id="rTimerFill" style="width:100%"></div></div>
+</div>
+
+<script>
+'use strict';
+// ══════════════════════════════════════════════════════
+//  ECHO SHIFT  v3  —  10 Levels, Full Roast System
+// ══════════════════════════════════════════════════════
+
+const canvas=document.getElementById('gameCanvas'),ctx=canvas.getContext('2d');
+const SC=document.getElementById('stars'),sCtx=SC.getContext('2d');
+const BW=800,BH=400;
+let SCALE=1;
+
+function resize(){
+  const vw=innerWidth,vh=innerHeight;
+  SCALE=Math.min(vw/BW,vh/BH);
+  canvas.width=BW;canvas.height=BH;
+  canvas.style.cssText=`display:block;position:fixed;width:${BW*SCALE}px;height:${BH*SCALE}px;top:${(vh-BH*SCALE)/2}px;left:${(vw-BW*SCALE)/2}px;image-rendering:pixelated;`;
+  SC.width=vw;SC.height=vh;drawStars();
+}
+window.addEventListener('resize',resize);resize();
+
+function drawStars(){
+  sCtx.clearRect(0,0,SC.width,SC.height);
+  for(let i=0;i<180;i++){
+    const x=Math.random()*SC.width,y=Math.random()*SC.height,r=Math.random()*1.5;
+    sCtx.beginPath();sCtx.arc(x,y,r,0,Math.PI*2);
+    sCtx.fillStyle=`rgba(255,255,255,${(Math.random()*.55+.07).toFixed(2)})`;sCtx.fill();
+  }
+}
+
+// ── INPUT ──
+const K={},MK={L:0,R:0,J:0};
+document.addEventListener('keydown',e=>{K[e.key]=true;if([' ','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))e.preventDefault();});
+document.addEventListener('keyup',e=>{K[e.key]=false;});
+function mBtn(id,k,fn){
+  const el=document.getElementById(id);
+  const on=e=>{e.preventDefault();fn?fn():MK[k]=1;};
+  const off=e=>{e.preventDefault();MK[k]=0;};
+  ['touchstart','mousedown'].forEach(ev=>el.addEventListener(ev,on,{passive:false}));
+  ['touchend','mouseup','touchcancel'].forEach(ev=>el.addEventListener(ev,off,{passive:false}));
+}
+mBtn('bL','L');mBtn('bR','R');mBtn('bJ','J');mBtn('bF',null,()=>tryFlip());
+document.addEventListener('keydown',e=>{if(e.key==='e'||e.key==='E')tryFlip();});
+
+const isL=()=>K['ArrowLeft']||K['a']||MK.L;
+const isR=()=>K['ArrowRight']||K['d']||MK.R;
+const isJ=()=>K['ArrowUp']||K[' ']||K['w']||MK.J;
+let pJ=false;
+const justJ=()=>{const j=!!isJ(),r=j&&!pJ;pJ=j;return r;};
+
+// ── PERSISTENT STATS ──
+let totalDeaths=0,totalCleared=0,bestStreak=0;
+const cleared=new Set();
+
+// ── GAME STATE ──
+let running=false,won=false,curLvl=0;
+let levelDeaths=0,survivedRuns=0,curStreak=0;
+let dim='bright',flipCD=0;
+const FLIP_MAX=45;
+let frame=0,shakeX=0,shakeY=0,shakeMag=0;
+
+const player={x:0,y:0,w:18,h:24,vx:0,vy:0,onGround:false};
+const TRAIL=[],ECHO_DELAY=150;
+const echo={x:0,y:0,vy:0,active:false,onGround:false};
+const parts=[];
+let lvl=null,swStates=[],movOff=[],liveEn=[];
+
+// Timer
+let levelTimer=0,timerLimit=0;
+
+// Lasers state
+let laserPhase=0;
+
+function shake(mag){shakeMag=Math.max(shakeMag,mag);}
+
+// ══════════════════════════════════════════
+//  ROAST SYSTEM  —  Rich & Timed
+// ══════════════════════════════════════════
+const ROASTS={
+  fall:[
+    {i:'🌊',t:'GRAVITY WINS AGAIN',s:'Gravity remains completely undefeated.\nIts record: perfect.'},
+    {i:'🔭',t:'GROUND DISCOVERED',s:'You discovered the ground.\nScience thanks you.'},
+    {i:'🚀',t:'NASA REJECTED',s:'NASA reviewed your landing.\nThey said no.'},
+    {i:'📦',t:'RETURNED TO SENDER',s:'The void said "wrong address"\nand sent you back down.'},
+    {i:'🕳️',t:'FLOOR ENTHUSIAST',s:'You visit the floor so often,\nit\'s basically home now.'},
+    {i:'🪂',t:'PARACHUTE NOT INCLUDED',s:'The game does not come with a parachute.\nThis is by design.'},
+    {i:'📉',t:'ALTITUDE: ZERO',s:'Your altitude chart looks like\na stock market crash.'},
+    {i:'🎯',t:'DIRECT HIT',s:'Aim: the gap between platforms.\nExecution: flawless. Wrong direction.'},
+  ],
+  spike:[
+    {i:'📌',t:'SHARP OBSERVATION',s:'Sharp observation.\nLiterally.'},
+    {i:'🎨',t:'NOT DECORATION',s:'Those spikes were not decoration.\nThey are very much functional.'},
+    {i:'🧲',t:'SPIKE MAGNET',s:'You have a rare gift\nfor finding every spike in the room.'},
+    {i:'😬',t:'OUCH DOT COM',s:'That looked expensive.\nAnd painful. Mostly painful.'},
+    {i:'🍢',t:'SKEWERED',s:'You have been skewered.\nLike a very unfortunate kebab.'},
+    {i:'✏️',t:'THE POINTY END',s:'You discovered the pointy end.\nThere will be a quiz on this.'},
+    {i:'🎪',t:'ART CRITIC',s:'You touched the spike art.\nThe art touched back.\nHarder.'},
+    {i:'🤿',t:'FLOOR DIVING',s:'You dove into the spikes\nwith impressive commitment.'},
+  ],
+  enemy:[
+    {i:'🤗',t:'FRIENDLY FIRE',s:'You hugged the monster.\nThe monster did not hug back.'},
+    {i:'🏆',t:'SACRIFICE ACCEPTED',s:'The enemy accepts your offering.\nVery generous of you.'},
+    {i:'🏃',t:'WRONG WAY',s:'Running INTO enemies\nis certainly a strategy.'},
+    {i:'👋',t:'NEW BEST FRIEND',s:'He just wanted to say hi.\nWith his entire body.'},
+    {i:'🤝',t:'TEAM SWAP',s:'You have joined the enemy team.\nInvoluntarily.'},
+    {i:'😲',t:'SHOCKING TWIST',s:'The monster was, in fact, dangerous.\nNo one could have predicted this.'},
+    {i:'🛡️',t:'DEFENSIVE FAIL',s:'Your defense was:\nstanding directly in front of it.'},
+    {i:'🎭',t:'THE MONSTER WON',s:'Monster: 1. You: 0.\nThe scoreboard is not kind.'},
+  ],
+  laser:[
+    {i:'⚡',t:'LASER ACQUIRED',s:'You found the laser.\nWith your face.'},
+    {i:'🔦',t:'ILLUMINATED',s:'You have been thoroughly illuminated.\nBy a death beam.'},
+    {i:'📡',t:'SIGNAL RECEIVED',s:'The laser sent you a message.\nYou received it. Fatally.'},
+    {i:'😎',t:'COOL SHADES REQUIRED',s:'You needed sunglasses for that.\nYou did not have sunglasses.'},
+    {i:'🌡️',t:'TOO HOT',s:'The laser felt warm.\nThen it felt like nothing.\nBecause you were dead.'},
+  ],
+  crush:[
+    {i:'🥞',t:'PANCAKE MODE',s:'The platform had other plans.\nYou were in the way of those plans.'},
+    {i:'🏗️',t:'CRUSHED',s:'A moving platform crushed you.\nArchitecture is dangerous.'},
+    {i:'😂',t:'WRONG PLACE',s:'Right place at the right time?\nNope. Wrong place. Wrong time.'},
+    {i:'🪨',t:'IMMOVABLE VS UNSTOPPABLE',s:'You were the unstoppable force.\nThe platform was the immovable object.\nYou lost.'},
+  ],
+  timeout:[
+    {i:'⏰',t:'TIME\'S UP',s:'The clock ran out.\nSo did your dignity.'},
+    {i:'🐌',t:'TOO SLOW',s:'Even the echo is faster than you.\nAnd it\'s a ghost.'},
+    {i:'📅',t:'MAYBE NEXT YEAR',s:'You were on track!\nJust... the wrong track. A slower one.'},
+  ],
+  milestone:[
+    {deaths:5, i:'🌱',t:'WARMING UP',s:'5 deaths. You\'re just warming up, right?\n...Right?'},
+    {deaths:10,i:'🏅',t:'PROFESSIONAL FAILURE',s:'Achievement Unlocked: Professional Failure.\nFrame it on your wall.'},
+    {deaths:20,i:'📺',t:'WATCH A WALKTHROUGH',s:'Have you considered watching a walkthrough?\nJust a thought. A gentle one.'},
+    {deaths:30,i:'😂',t:'THE DOOR IS LAUGHING',s:'The door is literally laughing at you.\nWe can hear it.'},
+    {deaths:50,i:'🪦',t:'LEGEND OF SUFFERING',s:'50 deaths. The game respects the grind.\nYou are a legend. A suffering one.'},
+    {deaths:75,i:'💪',t:'STUBBORNNESS DETECTED',s:'Your stubbornness is now classified\nas a superpower. A useless one.'},
+    {deaths:100,i:'👑',t:'HALL OF SHAME',s:'100 deaths. We\'re naming a gravestone\nafter you. It\'s the least we can do.'},
+    {deaths:150,i:'🌌',t:'BEYOND REASON',s:'150 deaths. You have transcended skill.\nYou are now operating on pure spite.'},
+    {deaths:200,i:'🤖',t:'ARE YOU OK?',s:'200 deaths. A concerned AI is watching.\nAre you okay? Do you need help?'},
+  ],
+  streak:[
+    {runs:3, i:'🔥',t:'ON A ROLL',s:'3 clean runs in a row!\nDon\'t jinx it.'},
+    {runs:5, i:'🌟',t:'UNTOUCHABLE',s:'5 runs without dying!\nThe game is scared of you.'},
+    {runs:10,i:'👻',t:'GHOST MODE',s:'10 perfect runs!\nYou ARE the echo now.'},
+  ],
+};
+
+let roastTimer=null,roastAnimFrame=null;
+function showRoast(type,overrides){
+  // Check milestone
+  const ms=ROASTS.milestone.find(m=>m.deaths===totalDeaths);
+  // Check streak
+  const sk=ROASTS.streak.find(s=>s.runs===curStreak);
+
+  let r;
+  if(ms){r={...ms,cls:'type-milestone'};}
+  else if(sk&&type!=='milestone'){r={...sk,cls:'type-streak'};}
+  else{
+    const pool=ROASTS[type]||ROASTS.fall;
+    const pick=pool[Math.floor(Math.random()*pool.length)];
+    r={...pick,cls:'type-'+type};
+  }
+  if(overrides) Object.assign(r,overrides);
+
+  const el=document.getElementById('roastBox');
+  el.className=r.cls;
+  document.getElementById('rIcon').textContent=r.i||'💀';
+  document.getElementById('rBadge').textContent=r.badge||(type.toUpperCase()+' DEATH');
+  document.getElementById('rTitle').textContent=r.t;
+  document.getElementById('rSub').textContent=(r.s||'').replace(/\\n/g,'\n');
+  el.classList.add('show');
+
+  // Timer bar with color matching type
+  const fill=document.getElementById('rTimerFill');
+  const colors={fall:'#5ab4ff',spike:'#ff5050',enemy:'#ff8030',laser:'#ff28c8',crush:'#c064ff',timeout:'#ff8030',milestone:'#ffd200',streak:'#00ffc8'};
+  fill.style.background=colors[type]||'#fff';
+  const dur=3200; // 3.2 seconds — readable!
+  fill.style.transition=`width ${dur}ms linear`;
+  fill.style.width='100%';
+  requestAnimationFrame(()=>requestAnimationFrame(()=>fill.style.width='0%'));
+
+  if(roastTimer)clearTimeout(roastTimer);
+  roastTimer=setTimeout(()=>el.classList.remove('show'),dur+300);
+}
+
+// ── PARTICLES ──
+function spawnP(x,y,col,n=8,spd=4){
+  for(let i=0;i<n;i++){
+    const a=Math.random()*Math.PI*2,s=Math.random()*spd+1;
+    parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-2,life:1,col,size:Math.random()*3+1});
+  }
+}
+
+// ── WIN MESSAGES ──
+const WIN_MSGS=[
+  "Your echo did the hard part.\nYou just jogged over to claim credit.",
+  "You slid, stumbled, and somehow made it.\nThe spikes are filing a complaint.",
+  "Two switches. Zero elegance. Full victory.",
+  "Chaos survived. The clown is heartbroken.",
+  "The Gauntlet bowed. You didn't.\nLegend status: activating.",
+  "Shadow World conquered.\nThe darkness has filed a restraining order.",
+  "Timed. Pressured. Still standing.\nYour therapist is proud.",
+  "You solved the unsolvable.\nThe puzzle designers are in tears.",
+  "All four. All timed. All brutal.\nYou are genuinely unhinged. We love it.",
+  "NIGHTMARE COMPLETE.\nYou are built different.\nDisturbingly, concerningly different.",
+];
+
+// ══════════════════════════════════════════════
+//  LEVEL DEFINITIONS  —  10 Levels
+// ══════════════════════════════════════════════
+// NEW THREATS:
+//   spikes: [{x,y,w}] — static red spikes on ground/ceiling
+//   lasers: [{x1,y1,x2,y2,on,period,phase,world}] — toggle lasers
+//   crushers: [{x,y,w,h,world,y0,y1,spd}] — vertical crushers
+//   fallPlats: platform flag {crumble:true} — falls after player steps on it
+//   timer: seconds limit (null=no limit)
+
+const LEVELS=[
+// ── 1 ── BABY STEPS ──────────────────────────────────
+{
+  name:"Baby Steps",diff:"easy",tag:"😊 Chill",
+  hint:"Walk right → your echo hits the switch → run to the door!",
+  spawnX:40,spawnY:295,timer:null,
+  platforms:[
+    {x:0,  y:335,w:800,h:14,world:'both'},
+    {x:160,y:268,w:120,h:11,world:'both'},
+    {x:340,y:218,w:120,h:11,world:'both'},
+    {x:530,y:268,w:150,h:11,world:'both'},
+  ],
+  switches:[{x:560,y:252,world:'shadow',id:0}],
+  door:{x:730,y:290,world:'both'},
+  enemies:[],spikes:[],lasers:[],crushers:[],
+},
+
+// ── 2 ── BANANA SLIP ─────────────────────────────────
+{
+  name:"Banana Slip",diff:"easy",tag:"🍌 Funny",
+  hint:"Slippery floor! Momentum is your enemy AND your friend.",
+  spawnX:40,spawnY:300,timer:null,
+  funnyMsg:{i:'🍌',t:'THE FLOOR IS ICE',s:'The floor is slippery.\nYour momentum will betray you.\nRepeatedly.'},
+  platforms:[
+    {x:0,  y:335,w:800,h:14,world:'both',slippery:true},
+    {x:90, y:260,w:85, h:11,world:'bright'},
+    {x:235,y:225,w:85, h:11,world:'bright'},
+    {x:385,y:195,w:85, h:11,world:'both'},
+    {x:530,y:225,w:85, h:11,world:'bright'},
+    {x:665,y:260,w:105,h:11,world:'both'},
+  ],
+  switches:[{x:690,y:244,world:'shadow',id:0}],
+  door:{x:746,y:276,world:'both'},
+  enemies:[],
+  spikes:[{x:140,y:323,w:16},{x:290,y:323,w:16},{x:450,y:323,w:16},{x:600,y:323,w:16}],
+  lasers:[],crushers:[],
+},
+
+// ── 3 ── LEAP OF FAITH ───────────────────────────────
+{
+  name:"Leap of Faith",diff:"easy",tag:"🐸 Medium",
+  hint:"Two switches — walk BOTH spots so your echo hits them in order.",
+  spawnX:40,spawnY:288,timer:null,
+  platforms:[
+    {x:0,  y:324,w:110,h:14,world:'both'},
+    {x:170,y:290,w:95, h:11,world:'bright'},
+    {x:320,y:255,w:95, h:11,world:'both'},
+    {x:470,y:280,w:95, h:11,world:'both'},
+    {x:630,y:308,w:170,h:14,world:'both'},
+  ],
+  switches:[
+    {x:195,y:274,world:'shadow',id:0},
+    {x:492,y:264,world:'shadow',id:1},
+  ],
+  door:{x:748,y:263,world:'both'},
+  enemies:[],
+  spikes:[{x:112,y:312,w:58},{x:265,y:312,w:55}],
+  lasers:[],crushers:[],
+},
+
+// ── 4 ── CHAOS CLOWN ──────────────────────────────────
+{
+  name:"Chaos Clown",diff:"med",tag:"🤪 Funny",
+  hint:"Moving platforms + bouncing clown. Plan your path 3 seconds ahead!",
+  spawnX:40,spawnY:290,timer:null,
+  funnyMsg:{i:'🤡',t:'CLOWN DETECTED',s:'A clown is present.\nIt is not friendly.\nIt will not apologize.'},
+  platforms:[
+    {x:0,  y:335,w:130,h:14,world:'both'},
+    {x:650,y:335,w:150,h:14,world:'both'},
+    {x:200,y:260,w:105,h:11,world:'both',moving:true,mx0:180,mx1:390,mspd:1.2,mdir:1},
+    {x:380,y:215,w:105,h:11,world:'both',moving:true,mx0:280,mx1:510,mspd:1.6,mdir:-1},
+    {x:310,y:155,w:90, h:11,world:'both'},
+  ],
+  switches:[{x:336,y:138,world:'shadow',id:0}],
+  door:{x:748,y:290,world:'both'},
+  enemies:[{x:220,y:311,vx:2.2,w:22,h:24,world:'both',bouncy:true,emoji:'🤡'}],
+  spikes:[],lasers:[],crushers:[],
+},
+
+// ── 5 ── LASER GRID ───────────────────────────────────
+{
+  name:"Laser Grid",diff:"hard",tag:"⚡ Dangerous",
+  hint:"Lasers toggle on/off. Time your moves — wait for the gap!",
+  spawnX:35,spawnY:292,timer:null,
+  platforms:[
+    {x:0,  y:325,w:800,h:14,world:'both'},
+    {x:150,y:258,w:100,h:11,world:'both'},
+    {x:320,y:220,w:100,h:11,world:'both'},
+    {x:490,y:258,w:100,h:11,world:'both'},
+    {x:660,y:290,w:140,h:11,world:'both'},
+  ],
+  switches:[
+    {x:348,y:204,world:'shadow',id:0},
+    {x:514,y:242,world:'shadow',id:1},
+  ],
+  door:{x:748,y:248,world:'both'},
+  enemies:[{x:495,y:234,vx:1.8,w:20,h:24,world:'both',bouncy:false,emoji:'👾'}],
+  spikes:[{x:252,y:313,w:62}],
+  lasers:[
+    {x1:240,y1:245,x2:240,y2:325,period:110,phase:0,  world:'both'},
+    {x1:430,y1:207,x2:430,y2:325,period:90, phase:45, world:'both'},
+    {x1:610,y1:245,x2:610,y2:325,period:130,phase:65, world:'both'},
+  ],
+  crushers:[],
+},
+
+// ── 6 ── SHADOW MAZE ──────────────────────────────────
+{
+  name:"Shadow Maze",diff:"hard",tag:"🌑 Tricky",
+  hint:"Some platforms only exist in ONE world. Flip worlds mid-jump to change your path!",
+  spawnX:30,spawnY:292,timer:null,
+  platforms:[
+    {x:0,  y:325,w:80, h:14,world:'both'},
+    {x:140,y:295,w:80, h:11,world:'bright'},
+    {x:140,y:265,w:80, h:11,world:'shadow'},
+    {x:280,y:270,w:80, h:11,world:'both'},
+    {x:420,y:238,w:80, h:11,world:'bright'},
+    {x:420,y:295,w:80, h:11,world:'shadow'},
+    {x:555,y:258,w:80, h:11,world:'both'},
+    {x:690,y:290,w:110,h:14,world:'both'},
+  ],
+  switches:[
+    {x:160,y:249,world:'shadow',id:0},
+    {x:442,y:222,world:'shadow',id:1},
+    {x:572,y:242,world:'shadow',id:2},
+  ],
+  door:{x:750,y:244,world:'both'},
+  enemies:[
+    {x:283,y:246,vx:1.6,w:20,h:24,world:'bright',bouncy:false,emoji:'👾'},
+    {x:558,y:234,vx:1.9,w:20,h:24,world:'shadow',bouncy:false,emoji:'👻'},
+  ],
+  spikes:[{x:80,y:313,w:58},{x:360,y:313,w:58}],
+  lasers:[{x1:505,y1:244,x2:505,y2:325,period:80,phase:20,world:'both'}],
+  crushers:[],
+},
+
+// ── 7 ── TIME CRUNCH ──────────────────────────────────
+{
+  name:"Time Crunch",diff:"hard",tag:"⏱ Timed",
+  hint:"18-second timer! You MUST reach the door quickly. No exploring.",
+  spawnX:35,spawnY:292,timer:18,
+  platforms:[
+    {x:0,  y:325,w:95, h:14,world:'both'},
+    {x:155,y:288,w:85, h:11,world:'both'},
+    {x:300,y:255,w:85, h:11,world:'both'},
+    {x:440,y:220,w:85, h:11,world:'both'},
+    {x:580,y:255,w:85, h:11,world:'both'},
+    {x:695,y:295,w:105,h:14,world:'both'},
+  ],
+  switches:[
+    {x:178,y:272,world:'shadow',id:0},
+    {x:460,y:204,world:'shadow',id:1},
+    {x:600,y:239,world:'shadow',id:2},
+  ],
+  door:{x:750,y:248,world:'both'},
+  enemies:[
+    {x:303,y:231,vx:2.0,w:20,h:24,world:'both',bouncy:false,emoji:'👾'},
+    {x:583,y:231,vx:2.3,w:20,h:24,world:'both',bouncy:false,emoji:'👾'},
+  ],
+  spikes:[{x:97,y:313,w:55},{x:248,y:313,w:50}],
+  lasers:[{x1:395,y1:207,x2:395,y2:325,period:70,phase:0,world:'both'}],
+  crushers:[],
+},
+
+// ── 8 ── CRUSHER ALLEY ────────────────────────────────
+{
+  name:"Crusher Alley",diff:"brutal",tag:"🔨 Brutal",
+  hint:"Vertical crushers drop from above. Move fast or get pancaked.",
+  spawnX:30,spawnY:295,timer:null,
+  funnyMsg:{i:'🥞',t:'WATCH THE CEILING',s:'Crushers fall from above.\nThey do not care about your feelings.\nOr your skull.'},
+  platforms:[
+    {x:0,  y:330,w:800,h:14,world:'both'},
+    {x:110,y:270,w:80, h:11,world:'both'},
+    {x:255,y:240,w:80, h:11,world:'both'},
+    {x:400,y:210,w:80, h:11,world:'both'},
+    {x:545,y:240,w:80, h:11,world:'both'},
+    {x:680,y:295,w:120,h:14,world:'both'},
+  ],
+  switches:[
+    {x:130,y:254,world:'shadow',id:0},
+    {x:418,y:194,world:'shadow',id:1},
+    {x:562,y:224,world:'shadow',id:2},
+  ],
+  door:{x:750,y:250,world:'both'},
+  enemies:[{x:258,y:216,vx:2.0,w:20,h:24,world:'both',bouncy:false,emoji:'👾'}],
+  spikes:[{x:192,y:318,w:60},{x:480,y:318,w:60}],
+  lasers:[{x1:342,y1:197,x2:342,y2:330,period:90,phase:30,world:'both'}],
+  crushers:[
+    {x:165,y:30,w:50,h:22,world:'both',y0:30,y1:258,spd:2.2,phase:0,  period:130},
+    {x:460,y:30,w:50,h:22,world:'both',y0:30,y1:198,spd:2.8,phase:65, period:110},
+    {x:600,y:30,w:50,h:22,world:'both',y0:30,y1:228,spd:2.4,phase:35, period:120},
+  ],
+},
+
+// ── 9 ── THE GAUNTLET PLUS ───────────────────────────
+{
+  name:"Gauntlet+",diff:"brutal",tag:"💀 Extreme",
+  hint:"4 switches, lasers, crushers, enemies. Your echo needs to hit them ALL.",
+  spawnX:25,spawnY:298,timer:25,
+  platforms:[
+    {x:0,  y:325,w:70, h:14,world:'both'},
+    {x:120,y:300,w:70, h:11,world:'bright'},
+    {x:250,y:272,w:70, h:11,world:'both'},
+    {x:375,y:244,w:70, h:11,world:'bright'},
+    {x:495,y:216,w:70, h:11,world:'both'},
+    {x:610,y:244,w:70, h:11,world:'shadow'},
+    {x:710,y:290,w:90, h:14,world:'both'},
+  ],
+  switches:[
+    {x:140,y:284,world:'shadow',id:0},
+    {x:392,y:228,world:'shadow',id:1},
+    {x:510,y:200,world:'shadow',id:2},
+    {x:626,y:228,world:'shadow',id:3},
+  ],
+  door:{x:754,y:244,world:'both'},
+  enemies:[
+    {x:253,y:248,vx:1.8,w:20,h:24,world:'bright',bouncy:false,emoji:'👾'},
+    {x:498,y:192,vx:2.2,w:20,h:24,world:'both', bouncy:false,emoji:'👹'},
+    {x:613,y:220,vx:2.0,w:20,h:24,world:'shadow',bouncy:false,emoji:'👾'},
+  ],
+  spikes:[{x:72,y:313,w:46},{x:195,y:313,w:55},{x:450,y:313,w:40}],
+  lasers:[
+    {x1:340,y1:231,x2:340,y2:325,period:85,phase:0,  world:'both'},
+    {x1:570,y1:204,x2:570,y2:325,period:75,phase:42, world:'both'},
+  ],
+  crushers:[
+    {x:125,y:40,w:45,h:20,world:'both',y0:40,y1:288,spd:2.6,phase:0,  period:120},
+    {x:620,y:40,w:45,h:20,world:'both',y0:40,y1:232,spd:3.0,phase:60, period:105},
+  ],
+},
+
+// ── 10 ── NIGHTMARE OMEGA ────────────────────────────
+{
+  name:"NIGHTMARE Ω",diff:"insane",tag:"☠️ YOU WILL DIE",
+  hint:"Everything. All at once. 30 seconds. 5 switches. No mercy.",
+  spawnX:15,spawnY:305,timer:30,
+  funnyMsg:{i:'☠️',t:'NIGHTMARE OMEGA',s:'This is the final level.\nEverything is trying to kill you.\nWe wish you luck.\nYou will need all of it.'},
+  platforms:[
+    {x:0,  y:328,w:50, h:13,world:'both'},
+    {x:90, y:304,w:50, h:11,world:'bright'},
+    {x:185,y:278,w:50, h:11,world:'both'},
+    {x:278,y:252,w:50, h:11,world:'shadow'},
+    {x:368,y:226,w:50, h:11,world:'bright'},
+    {x:455,y:252,w:50, h:11,world:'both'},
+    {x:542,y:278,w:50, h:11,world:'shadow'},
+    {x:630,y:304,w:50, h:11,world:'both'},
+    {x:718,y:318,w:82, h:12,world:'both'},
+    {x:140,y:200,w:60, h:10,world:'both',moving:true,mx0:120,mx1:310,mspd:2.4,mdir:1},
+    {x:480,y:178,w:60, h:10,world:'both',moving:true,mx0:360,mx1:580,mspd:3.0,mdir:-1},
+  ],
+  switches:[
+    {x:105,y:288,world:'shadow',id:0},
+    {x:292,y:236,world:'shadow',id:1},
+    {x:382,y:210,world:'shadow',id:2},
+    {x:468,y:236,world:'shadow',id:3},
+    {x:644,y:288,world:'shadow',id:4},
+  ],
+  door:{x:752,y:272,world:'both'},
+  enemies:[
+    {x:188,y:254,vx:2.6,w:18,h:22,world:'both',  bouncy:false,emoji:'👾'},
+    {x:370,y:202,vx:3.2,w:18,h:22,world:'bright',bouncy:false,emoji:'👹'},
+    {x:545,y:254,vx:2.8,w:18,h:22,world:'both',  bouncy:false,emoji:'👾'},
+    {x:450,y:228,vx:2.0,w:18,h:22,world:'shadow',bouncy:true, emoji:'🤡'},
+  ],
+  spikes:[{x:52,y:316,w:36},{x:620,y:316,w:20},{x:340,y:316,w:30}],
+  lasers:[
+    {x1:240,y1:265,x2:240,y2:328,period:65,phase:0,  world:'both'},
+    {x1:420,y1:213,x2:420,y2:328,period:55,phase:32, world:'both'},
+    {x1:600,y1:265,x2:600,y2:328,period:75,phase:55, world:'both'},
+  ],
+  crushers:[
+    {x:95, y:40,w:40,h:18,world:'both',y0:40,y1:292,spd:3.0,phase:0,  period:110},
+    {x:284,y:40,w:40,h:18,world:'both',y0:40,y1:240,spd:3.4,phase:55, period:100},
+    {x:638,y:40,w:40,h:18,world:'both',y0:40,y1:292,spd:2.8,phase:30, period:115},
+  ],
+},
+];
+
+// ── LEVEL SELECT BUILD ──
+function buildLevelGrid(){
+  const g=document.getElementById('lvlGrid');
+  g.innerHTML='';
+  LEVELS.forEach((lv,i)=>{
+    const div=document.createElement('div');
+    const cl=cleared.has(i)?'':' locked'[0]==='l'?'':''; // all unlocked
+    div.className=`lvl-btn diff-${lv.diff}`;
+    div.innerHTML=`<div class="lvl-num">${i+1}</div><div class="lvl-name">${lv.name}</div><div class="lvl-tag">${lv.tag}</div>${cleared.has(i)?'<div class="lvl-clear">✅</div>':''}`;
+    div.onclick=()=>startLevel(i);
+    g.appendChild(div);
+  });
+}
+
+const hideAll=()=>document.querySelectorAll('.screen').forEach(s=>s.classList.add('hidden'));
+function showTitle(){
+  running=false;hideAll();
+  document.getElementById('statDeaths').textContent=totalDeaths;
+  document.getElementById('statCleared').textContent=cleared.size;
+  document.getElementById('statStreak').textContent=bestStreak;
+  document.getElementById('titleScreen').classList.remove('hidden');
+}
+function showLevelSelect(){running=false;hideAll();buildLevelGrid();document.getElementById('levelScreen').classList.remove('hidden');}
+function nextLevel(){const n=curLvl+1;if(n<LEVELS.length)startLevel(n);else showLevelSelect();}
+
+function updateHUD(){
+  const el=document.getElementById('wLabel');
+  el.textContent=dim==='bright'?'☀ BRIGHT':'🌑 SHADOW';
+  el.className='hw'+(dim==='shadow'?' shd':'');
+  const pct=100*(1-flipCD/FLIP_MAX);
+  const fill=document.getElementById('flipFill');
+  fill.style.width=pct+'%';
+  fill.style.background=flipCD>0?'#444':(dim==='bright'?'#00ffc8':'#a06bff');
+  document.getElementById('streakHud').textContent='🔥 '+curStreak;
+}
+
+// ── START LEVEL ──
+let liveCrushers=[];
+function startLevel(idx){
+  curLvl=idx;lvl=LEVELS[idx];
+  swStates=lvl.switches.map(()=>false);
+  won=false;dim='bright';flipCD=0;
+  TRAIL.length=0;parts.length=0;
+  frame=0;pJ=false;levelDeaths=0;
+  movOff=lvl.platforms.map(p=>p.moving?0:null);
+  for(let i=0;i<lvl.platforms.length;i++){
+    if(lvl.platforms[i].moving) movOff[i]=(lvl.platforms[i].mdir||1)>0?0:lvl.platforms[i].mx1-lvl.platforms[i].mx0-lvl.platforms[i].w;
+  }
+  liveEn=lvl.enemies.map(e=>({...e}));
+  liveCrushers=(lvl.crushers||[]).map(c=>({...c,cy:c.y0,dir:1}));
+  echo.active=false;echo.vy=0;
+  player.x=lvl.spawnX;player.y=lvl.spawnY;player.vx=0;player.vy=0;
+  levelTimer=lvl.timer?lvl.timer*60:0;
+  laserPhase=0;
+  document.getElementById('lvlLabel').textContent=`LVL ${idx+1}`;
+  document.getElementById('dLabel').textContent='💀 '+totalDeaths;
+  const th=document.getElementById('timerHud');
+  th.style.display=lvl.timer?'block':'none';
+  updateHUD();hideAll();running=true;
+  if(lvl.funnyMsg){
+    setTimeout(()=>showRoast('fall',{...lvl.funnyMsg,badge:'📢 WARNING'}),300);
+  }
+}
+
+// ── FLIP ──
+function tryFlip(){
+  if(!running||won||flipCD>0)return;
+  dim=dim==='bright'?'shadow':'bright';
+  flipCD=FLIP_MAX;
+  spawnP(player.x+9,player.y+12,dim==='bright'?'#00ffc8':'#a06bff',14,5);
+  shake(3);
+  updateHUD();
+}
+
+// ── PLATFORMS ──
+function getPlats(world){
+  const out=[];
+  for(let i=0;i<lvl.platforms.length;i++){
+    const p=lvl.platforms[i];
+    if(p.world!=='both'&&p.world!==world)continue;
+    const off=movOff[i]||0;
+    out.push({x:p.x+off,y:p.y,w:p.w,h:p.h,slippery:!!p.slippery,i});
+  }
+  return out;
+}
+
+function rc(ax,ay,aw,ah,bx,by,bw,bh){return ax<bx+bw&&ax+aw>bx&&ay<by+bh&&ay+ah>by;}
+
+function resY(obj,plats){
+  obj.onGround=false;
+  const ow=obj.w||18,oh=obj.h||24;
+  for(const p of plats){
+    if(!rc(obj.x,obj.y,ow,oh,p.x,p.y,p.w,p.h))continue;
+    const ot=obj.y+oh-p.y,ob=p.y+p.h-obj.y;
+    if(ot<=ob){obj.y=p.y-oh;obj.vy=0;obj.onGround=true;if(p.slippery)obj.vx*=.987;}
+    else{obj.y=p.y+p.h;obj.vy=0;}
+  }
+}
+function resX(obj,plats){
+  const ow=obj.w||18,oh=obj.h||24;
+  for(const p of plats){
+    if(!rc(obj.x,obj.y,ow,oh,p.x,p.y,p.w,p.h))continue;
+    const cx=obj.x+ow/2;
+    if(cx<p.x+p.w/2)obj.x=p.x-ow;else obj.x=p.x+p.w;
+    obj.vx=0;
+  }
+}
+
+// ── LASER CHECK ──
+function laserActive(laser){
+  return Math.floor((frame+laser.phase)/laser.period)%2===0;
+}
+function pointOnSeg(px,py,x1,y1,x2,y2,tol){
+  // Only handling axis-aligned lasers (horizontal or vertical)
+  if(Math.abs(x1-x2)<2){// vertical
+    const minY=Math.min(y1,y2),maxY=Math.max(y1,y2);
+    return Math.abs(px-x1)<tol&&py>=minY-tol&&py<=maxY+tol;
+  }
+  const minX=Math.min(x1,x2),maxX=Math.max(x1,x2);
+  return Math.abs(py-y1)<tol&&px>=minX-tol&&px<=maxX+tol;
+}
+function playerHitsLaser(){
+  for(const las of (lvl.lasers||[])){
+    if(las.world!=='both'&&las.world!==dim)continue;
+    if(!laserActive(las))continue;
+    // Check player rect vs laser line (axis-aligned)
+    if(Math.abs(las.x1-las.x2)<2){// vertical laser
+      const lx=las.x1,miny=Math.min(las.y1,las.y2),maxy=Math.max(las.y1,las.y2);
+      if(player.x<lx+4&&player.x+player.w>lx-4&&player.y<maxy&&player.y+player.h>miny)return true;
+    } else {// horizontal laser
+      const ly=las.y1,minx=Math.min(las.x1,las.x2),maxx=Math.max(las.x1,las.x2);
+      if(player.y<ly+4&&player.y+player.h>ly-4&&player.x<maxx&&player.x+player.w>minx)return true;
+    }
+  }
+  return false;
+}
+
+// ── DEATH ──
+function die(type='fall'){
+  if(!running||won)return;
+  running=false;
+  levelDeaths++;totalDeaths++;curStreak=0;
+  document.getElementById('dLabel').textContent='💀 '+totalDeaths;
+  showRoast(type);
+  spawnP(player.x+9,player.y+12,'#ff5050',20,5);
+  spawnP(player.x+9,player.y+12,'#ff9900',12,3);
+  shake(8);
+  setTimeout(()=>{
+    player.x=lvl.spawnX;player.y=lvl.spawnY;player.vx=0;player.vy=0;
+    dim='bright';flipCD=0;
+    TRAIL.length=0;echo.active=false;echo.vy=0;
+    swStates=lvl.switches.map(()=>false);
+    movOff=lvl.platforms.map(p=>p.moving?0:null);
+    for(let i=0;i<lvl.platforms.length;i++){
+      if(lvl.platforms[i].moving) movOff[i]=(lvl.platforms[i].mdir||1)>0?0:lvl.platforms[i].mx1-lvl.platforms[i].mx0-lvl.platforms[i].w;
+    }
+    liveEn=lvl.enemies.map(e=>({...e}));
+    liveCrushers=(lvl.crushers||[]).map(c=>({...c,cy:c.y0,dir:1}));
+    levelTimer=lvl.timer?lvl.timer*60:0;
+    frame=0;running=true;
+    updateHUD();
+  },450);
+}
+
+// ── WIN ──
+function winLevel(){
+  if(won)return;won=true;running=false;
+  curStreak++;survivedRuns++;
+  if(curStreak>bestStreak)bestStreak=curStreak;
+  cleared.add(curLvl);totalCleared=cleared.size;
+  spawnP(player.x+9,player.y+12,'#00ffc8',28,6);
+  spawnP(player.x+9,player.y+12,'#ffd200',20,4);
+  spawnP(player.x+9,player.y+12,'#a06bff',16,5);
+  shake(5);
+  setTimeout(()=>{
+    hideAll();
+    document.getElementById('winTitle').textContent=curLvl===LEVELS.length-1?'🏆 GAME COMPLETE!':'✅ LEVEL CLEAR!';
+    document.getElementById('wsDeaths').textContent=levelDeaths;
+    document.getElementById('wsStreak').textContent=curStreak;
+    document.getElementById('wsTotal').textContent=totalDeaths;
+    document.getElementById('winMsg').textContent=(WIN_MSGS[curLvl]||'You did it!').replace(/\\n/g,'\n');
+    const nb=document.getElementById('btnNext');
+    nb.style.display=curLvl<LEVELS.length-1?'':'none';
+    document.getElementById('winScreen').classList.remove('hidden');
+  },1000);
+}
+
+// ── UPDATE ──
+function update(){
+  if(!running||!lvl||won)return;
+  frame++;
+  laserPhase++;
+  if(flipCD>0){flipCD--;updateHUD();}
+
+  // Screen shake decay
+  if(shakeMag>0){shakeMag*=.75;shakeX=(Math.random()-.5)*shakeMag*2;shakeY=(Math.random()-.5)*shakeMag*2;if(shakeMag<.3){shakeMag=0;shakeX=0;shakeY=0;}}
+
+  // Timer
+  if(lvl.timer&&levelTimer>0){
+    levelTimer--;
+    const secs=Math.ceil(levelTimer/60);
+    document.getElementById('timerHud').textContent='⏱ '+secs;
+    document.getElementById('timerHud').style.color=secs<=5?'#ff3030':secs<=10?'#ff8030':'#ff8030';
+    if(levelTimer<=0){die('timeout');return;}
+  }
+
+  // Moving platforms
+  for(let i=0;i<lvl.platforms.length;i++){
+    const p=lvl.platforms[i];if(!p.moving)continue;
+    movOff[i]=(movOff[i]||0)+p.mspd*(p.mdir||1);
+    const cur=p.x+(movOff[i]||0);
+    if(cur<=p.mx0){movOff[i]=p.mx0-p.x;p.mdir=1;}
+    if(cur+p.w>=p.mx1){movOff[i]=p.mx1-p.x-p.w;p.mdir=-1;}
+  }
+
+  // Crushers
+  for(const c of liveCrushers){
+    c.cy+=c.spd*c.dir;
+    if(c.cy+c.h>=c.y1){c.cy=c.y1-c.h;c.dir=-1;}
+    if(c.cy<=c.y0){c.cy=c.y0;c.dir=1;}
+    // Crush player
+    if((c.world==='both'||c.world===dim)&&rc(player.x,player.y,player.w,player.h,c.x,c.cy,c.w,c.h)){die('crush');return;}
+  }
+
+  // Enemies
+  const ep=getPlats(dim);
+  for(const e of liveEn){
+    if(e.world!=='both'&&e.world!==dim)continue;
+    e.vy=(e.vy||0)+0.5;
+    e.x+=e.vx;e.y+=e.vy;
+    if(e.x<0||e.x+e.w>BW)e.vx*=-1;
+    resY(e,ep);resX(e,ep);
+    if(!e.bouncy&&e.onGround){
+      const onP=ep.some(p=>e.x+e.w/2>p.x&&e.x+e.w/2<p.x+p.w&&Math.abs(e.y+e.h-p.y)<6);
+      if(!onP)e.vx*=-1;
+    }
+  }
+
+  // Player
+  const pp=getPlats(dim);
+  const slip=pp.some(p=>p.slippery&&player.onGround&&rc(player.x,player.y+player.h-2,player.w,2,p.x,p.y,p.w,p.h));
+  if(isL())player.vx=slip?player.vx-.48:-3.7;
+  else if(isR())player.vx=slip?player.vx+.48:3.7;
+  else player.vx*=slip?.987:.7;
+  if(justJ()&&player.onGround)player.vy=-9.6;
+  player.vy=Math.min(player.vy+.56,15);
+  player.x+=player.vx;resX(player,pp);
+  player.y+=player.vy;resY(player,pp);
+  player.x=Math.max(0,Math.min(BW-player.w,player.x));
+
+  // Trail
+  TRAIL.push({x:player.x,y:player.y});
+  if(TRAIL.length>ECHO_DELAY+25)TRAIL.shift();
+
+  // Echo
+  if(TRAIL.length>ECHO_DELAY){
+    const ti=TRAIL.length-1-ECHO_DELAY;
+    const tr=TRAIL[ti];
+    echo.x=tr.x;echo.active=true;
+    const other=dim==='bright'?'shadow':'bright';
+    const op=getPlats(other);
+    echo.vy=(echo.vy||0)+.56;
+    echo.y=tr.y+(echo.vy||0);
+    resY(echo,op);echo.x=tr.x;
+    if(echo.onGround)echo.vy=0;
+  }
+
+  // Switches
+  const od=dim==='bright'?'shadow':'bright';
+  for(let i=0;i<lvl.switches.length;i++){
+    if(swStates[i])continue;
+    const sw=lvl.switches[i];
+    if(echo.active&&sw.world===od&&rc(echo.x,echo.y,18,24,sw.x,sw.y,28,18)){
+      swStates[i]=true;spawnP(sw.x+14,sw.y,'#ffd200',14);shake(4);
+    }
+    if(sw.world===dim&&rc(player.x,player.y,player.w,player.h,sw.x,sw.y,28,18)){
+      swStates[i]=true;spawnP(sw.x+14,sw.y,'#ffd200',14);
+    }
+  }
+
+  // Door
+  const allLit=swStates.every(Boolean);
+  const d=lvl.door;
+  if(allLit&&(d.world==='both'||d.world===dim)&&rc(player.x,player.y,player.w,player.h,d.x,d.y,30,52))winLevel();
+
+  // Death checks
+  for(const e of liveEn){
+    if(e.world!=='both'&&e.world!==dim)continue;
+    if(rc(player.x,player.y,player.w,player.h,e.x,e.y,e.w,e.h)){die('enemy');return;}
+  }
+  for(const sp of(lvl.spikes||[])){
+    if(rc(player.x,player.y+player.h-5,player.w,8,sp.x,sp.y-11,sp.w,13)){die('spike');return;}
+  }
+  if(playerHitsLaser()){die('laser');return;}
+  if(player.y>BH+80){die('fall');return;}
+
+  // Particles
+  for(let i=parts.length-1;i>=0;i--){
+    const p=parts[i];
+    p.x+=p.vx;p.y+=p.vy;p.vy+=.14;p.life-=.028;
+    if(p.life<=0)parts.splice(i,1);
+  }
+}
+
+// ── DRAW ──
+function draw(){
+  ctx.save();
+  ctx.translate(shakeX,shakeY);
+  ctx.clearRect(-10,-10,BW+20,BH+20);
+  if(!lvl){ctx.restore();return;}
+
+  const ib=dim==='bright';
+  const wc=ib?'#00ffc8':'#a06bff',wr=ib?'0,255,200':'160,107,255';
+  const oc=ib?'#a06bff':'#00ffc8',or=ib?'160,107,255':'0,255,200';
+
+  // BG
+  const bg=ctx.createLinearGradient(0,0,0,BH);
+  ib?(bg.addColorStop(0,'#060c18'),bg.addColorStop(1,'#02060e'))
+    :(bg.addColorStop(0,'#090518'),bg.addColorStop(1,'#040210'));
+  ctx.fillStyle=bg;ctx.fillRect(0,0,BW,BH);
+
+  // Grid
+  ctx.strokeStyle=`rgba(${wr},.04)`;ctx.lineWidth=1;
+  for(let x=0;x<BW;x+=44){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,BH);ctx.stroke();}
+  for(let y=0;y<BH;y+=44){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(BW,y);ctx.stroke();}
+
+  // Platforms
+  for(const p of getPlats(dim)){
+    if(p.slippery){
+      ctx.fillStyle=`rgba(${wr},.055)`;
+      for(let sx=p.x;sx<p.x+p.w;sx+=13)ctx.fillRect(sx,p.y,8,p.h);
+    }
+    ctx.fillStyle=`rgba(${wr},.08)`;ctx.fillRect(p.x,p.y,p.w,p.h);
+    ctx.shadowColor=wc;ctx.shadowBlur=9;
+    ctx.strokeStyle=wc;ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x+p.w,p.y);ctx.stroke();
+    ctx.shadowBlur=0;
+    ctx.strokeStyle=`rgba(${wr},.22)`;ctx.lineWidth=1;ctx.strokeRect(p.x,p.y,p.w,p.h);
+  }
+
+  // Spikes
+  for(const sp of(lvl.spikes||[])){
+    ctx.fillStyle='#ff3030';ctx.shadowColor='#ff0000';ctx.shadowBlur=7;
+    for(let sx=sp.x;sx<sp.x+sp.w;sx+=10){
+      ctx.beginPath();ctx.moveTo(sx,sp.y);ctx.lineTo(sx+5,sp.y-12);ctx.lineTo(sx+10,sp.y);ctx.closePath();ctx.fill();
+    }
+    ctx.shadowBlur=0;
+  }
+
+  // Lasers
+  for(const las of(lvl.lasers||[])){
+    if(las.world!=='both'&&las.world!==dim)continue;
+    const on=laserActive(las);
+    const intensity=on?1:.18;
+    const flicker=on?(Math.sin(frame*.4)*.15+.85):1;
+    ctx.globalAlpha=intensity*flicker;
+    ctx.shadowColor='#ff28c8';ctx.shadowBlur=on?20:4;
+    ctx.strokeStyle=on?'#ff28c8':'rgba(255,40,200,.3)';ctx.lineWidth=on?3:1;
+    ctx.beginPath();ctx.moveTo(las.x1,las.y1);ctx.lineTo(las.x2,las.y2);ctx.stroke();
+    if(on){
+      ctx.strokeStyle='rgba(255,150,230,.6)';ctx.lineWidth=1;
+      ctx.beginPath();ctx.moveTo(las.x1,las.y1);ctx.lineTo(las.x2,las.y2);ctx.stroke();
+    }
+    ctx.shadowBlur=0;ctx.globalAlpha=1;
+  }
+
+  // Crushers
+  for(const c of liveCrushers){
+    if(c.world!=='both'&&c.world!==dim)continue;
+    ctx.shadowColor='#c064ff';ctx.shadowBlur=12;
+    ctx.fillStyle='rgba(180,80,255,.2)';ctx.fillRect(c.x-4,c.cy-4,c.w+8,c.h+8);
+    ctx.fillStyle='#1a0a2a';ctx.fillRect(c.x,c.cy,c.w,c.h);
+    ctx.strokeStyle='#c064ff';ctx.lineWidth=2;ctx.strokeRect(c.x,c.cy,c.w,c.h);
+    // Warning lines
+    ctx.fillStyle='rgba(200,100,255,.5)';
+    for(let wx=c.x;wx<c.x+c.w;wx+=8)ctx.fillRect(wx,c.cy,4,c.h);
+    // Danger indicator on floor below
+    ctx.strokeStyle='rgba(200,100,255,.25)';ctx.lineWidth=1;ctx.setLineDash([4,4]);
+    ctx.beginPath();ctx.moveTo(c.x,c.cy);ctx.lineTo(c.x,BH);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(c.x+c.w,c.cy);ctx.lineTo(c.x+c.w,BH);ctx.stroke();
+    ctx.setLineDash([]);ctx.shadowBlur=0;
+  }
+
+  // Switches
+  for(let i=0;i<lvl.switches.length;i++){
+    const sw=lvl.switches[i],lit=swStates[i];
+    const inOther=sw.world!==dim&&sw.world!=='both';
+    ctx.globalAlpha=inOther?.3:1;
+    if(lit){
+      ctx.shadowColor='#ffd200';ctx.shadowBlur=20;
+      ctx.fillStyle='rgba(255,210,0,.35)';ctx.fillRect(sw.x-7,sw.y-7,42,32);
+      ctx.fillStyle='#ffd200';ctx.fillRect(sw.x,sw.y,28,18);ctx.shadowBlur=0;
+    } else {
+      ctx.fillStyle='rgba(255,140,0,.2)';ctx.fillRect(sw.x-4,sw.y-4,36,26);
+      ctx.fillStyle='#ff8c00';ctx.fillRect(sw.x,sw.y,28,18);
+    }
+    ctx.fillStyle='#fff';ctx.font='12px sans-serif';ctx.textAlign='center';
+    ctx.fillText('⚡',sw.x+14,sw.y+13);
+    ctx.font='bold 8px Orbitron,monospace';
+    ctx.fillStyle=sw.world==='shadow'?'#a06bff':'#00ffc8';
+    ctx.fillText(sw.world==='shadow'?'SHD':'BRT',sw.x+14,sw.y-4);
+    ctx.globalAlpha=1;
+  }
+
+  // Door
+  const allLit=swStates.every(Boolean);
+  const d=lvl.door;
+  if(d.world==='both'||d.world===dim){
+    ctx.shadowColor=allLit?'#00ff88':'#ff4444';ctx.shadowBlur=allLit?24:8;
+    ctx.strokeStyle=allLit?'#00ff88':'#ff5555';ctx.lineWidth=3;
+    ctx.fillStyle=allLit?'rgba(0,255,136,.22)':'rgba(255,60,60,.1)';
+    ctx.fillRect(d.x,d.y,30,52);ctx.strokeRect(d.x,d.y,30,52);ctx.shadowBlur=0;
+    ctx.font='20px sans-serif';ctx.textAlign='center';
+    ctx.fillText(allLit?'🚪':'🔒',d.x+15,d.y+38);
+    if(allLit){const pl=Math.sin(frame*.13)*5;ctx.fillStyle='rgba(0,255,136,.9)';ctx.font='bold 12px Orbitron,monospace';ctx.fillText('▶',d.x-18+pl,d.y+28);}
+  }
+
+  // Enemies
+  for(const e of liveEn){
+    if(e.world!=='both'&&e.world!==dim)continue;
+    ctx.shadowColor='#ff4040';ctx.shadowBlur=10;
+    ctx.fillStyle='rgba(255,60,60,.12)';ctx.fillRect(e.x-3,e.y-3,e.w+6,e.h+6);
+    ctx.fillStyle='#180606';ctx.fillRect(e.x,e.y,e.w,e.h);
+    ctx.strokeStyle='#ff4040';ctx.lineWidth=2;ctx.strokeRect(e.x,e.y,e.w,e.h);
+    ctx.font='14px sans-serif';ctx.textAlign='center';
+    ctx.fillText(e.emoji||'👾',e.x+e.w/2,e.y+e.h-2);ctx.shadowBlur=0;
+  }
+
+  // Echo
+  if(echo.active){
+    const pulse=(frame%52)/52;
+    for(let i=1;i<=7;i++){
+      const ti=TRAIL.length-1-ECHO_DELAY-i*9;if(ti<0)continue;
+      const tr=TRAIL[Math.max(0,ti)];
+      ctx.globalAlpha=i/24*.35;ctx.fillStyle=oc;ctx.fillRect(tr.x+4,tr.y+6,10,14);
+    }
+    ctx.globalAlpha=1;
+    ctx.strokeStyle=`rgba(${or},${.52-pulse*.42})`;ctx.lineWidth=1;
+    ctx.strokeRect(echo.x-pulse*11,echo.y-pulse*11,18+pulse*22,24+pulse*22);
+    ctx.shadowColor=oc;ctx.shadowBlur=16;
+    ctx.fillStyle=`rgba(${or},.13)`;ctx.fillRect(echo.x-5,echo.y-5,28,34);
+    ctx.fillStyle=`rgba(${or},.4)`;ctx.fillRect(echo.x,echo.y,18,24);
+    ctx.strokeStyle=oc;ctx.lineWidth=2;ctx.strokeRect(echo.x,echo.y,18,24);
+    ctx.fillStyle=oc;ctx.beginPath();ctx.arc(echo.x+9,echo.y+12,3,0,Math.PI*2);ctx.fill();
+    ctx.shadowBlur=0;
+    ctx.globalAlpha=.7;ctx.fillStyle=oc;ctx.font='bold 9px Orbitron,monospace';ctx.textAlign='center';
+    ctx.fillText('ECHO',echo.x+9,echo.y-8);ctx.globalAlpha=1;
+  }
+
+  // Player
+  ctx.shadowColor=wc;ctx.shadowBlur=18;
+  ctx.fillStyle=`rgba(${wr},.15)`;ctx.fillRect(player.x-6,player.y-6,player.w+12,player.h+12);
+  ctx.fillStyle='#040c14';ctx.fillRect(player.x,player.y,player.w,player.h);
+  ctx.strokeStyle=wc;ctx.lineWidth=2;ctx.strokeRect(player.x,player.y,player.w,player.h);
+  ctx.fillStyle=wc;ctx.beginPath();ctx.arc(player.x+9,player.y+12,4,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.85)';ctx.fillRect(player.x+3,player.y+4,4,4);ctx.fillRect(player.x+11,player.y+4,4,4);
+  ctx.shadowBlur=0;
+
+  // Particles
+  for(const p of parts){
+    ctx.globalAlpha=p.life;ctx.fillStyle=p.col;
+    ctx.beginPath();ctx.arc(p.x,p.y,p.size*p.life,0,Math.PI*2);ctx.fill();
+  }
+  ctx.globalAlpha=1;
+
+  // Hint bar
+  if(frame<260&&lvl.hint){
+    const a=Math.min(1,(260-frame)/80);ctx.globalAlpha=a;
+    ctx.fillStyle='rgba(0,0,0,.75)';ctx.fillRect(0,BH-34,BW,34);
+    ctx.fillStyle='rgba(255,255,255,.7)';ctx.font='12px Nunito,sans-serif';ctx.textAlign='center';
+    ctx.fillText('💡 '+lvl.hint,BW/2,BH-12);ctx.globalAlpha=1;
+  }
+
+  // Echo charge bar
+  const prog=Math.min(1,TRAIL.length/ECHO_DELAY);
+  ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(BW/2-85,BH-6,170,5);
+  ctx.fillStyle=echo.active?oc:'rgba(255,255,255,.22)';ctx.fillRect(BW/2-85,BH-6,170*prog,5);
+
+  // Switch counter
+  const litN=swStates.filter(Boolean).length,total=lvl.switches.length;
+  if(total>0){
+    ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(BW/2-58,8,116,22);
+    ctx.fillStyle=allLit?'#ffd200':'rgba(255,255,255,.4)';
+    ctx.font='bold 10px Orbitron,monospace';ctx.textAlign='center';
+    ctx.fillText(`⚡ ${litN}/${total} SWITCHES`,BW/2,24);
+  }
+
+  ctx.restore();
+}
+
+// ── GAME LOOP ──
+(function loop(){update();draw();requestAnimationFrame(loop);})();
+</script>
+</body>
+</html>
